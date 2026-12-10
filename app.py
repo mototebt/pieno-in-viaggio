@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import logging
 import time as _time
-from dataclasses import asdict, replace
+from dataclasses import asdict
 from datetime import datetime, time, timedelta
 
 import streamlit as st
@@ -30,7 +30,7 @@ from pieno_viaggio import mimit
 from pieno_viaggio.charts import range_profile_html
 from pieno_viaggio.geocoding import search_places
 from pieno_viaggio.mapview import build_map_html
-from pieno_viaggio.models import CARBURANTI, PRESET, Place, Preferences, Vehicle
+from pieno_viaggio.models import CARBURANTI, SERBATOIO_TIPICO, UNITA, Place, Preferences, Vehicle
 from pieno_viaggio.report import (dove_rispetto, durata, euro, giorno_e_ora, num, plan_markdown, prezzo, quando,
                                   route_link, station_rows)
 from pieno_viaggio.routing import RoutingError
@@ -45,6 +45,18 @@ MIN_LETTERE_RICERCA = 3
 DEBOUNCE_MS = 350           # come Meteo in Viaggio: Photon è gratuito, niente richieste a ogni tasto
 DURATA_CORRIDOIO_S = 6 * 3600
 GIORNI_AVANTI = 60
+
+# Le preferenze sono poche scelte rapide; il resto (durata di una sosta, valore
+# del tempo, GPL self) resta ai valori di Preferences.
+PARTO_CON = {25: "¼", 50: "½", 75: "¾", 100: "pieno"}
+RISERVE_KM = [10, 25, 50]             # gas da non intaccare, fra le soste e all'arrivo
+DEVIAZIONI_KM = [3, 8, 15]            # andata e ritorno
+MARGINI_MIN = {0: "nessuno", 30: "30 min", 60: "1 ora"}
+AIUTO_SERBATOIO = {
+    "GPL": "Quanto entra davvero con un pieno: il serbatoio del GPL si riempie solo all'80%, "
+           "quindi in uno da 26 L ne entrano circa 20.",
+    "Metano": "Quanti kg entrano davvero con un pieno.",
+}
 
 FASI = {
     "percorso": "Calcolo il percorso",
@@ -191,48 +203,44 @@ with st.sidebar:
                                    max_value=oggi + timedelta(days=GIORNI_AVANTI), format="DD/MM/YYYY")
     ora_partenza = c_t.time_input("Ora di partenza", value=time(8, 0), step=timedelta(minutes=15))
 
-    st.header("🚗 Veicolo")
-    nomi = list(PRESET) + ["Altro (imposto io)"]
-    scelta_veicolo = st.selectbox("Veicolo", nomi, index=0)
-    base = PRESET.get(scelta_veicolo) or Vehicle(name="Il mio veicolo")
-    suff = str(nomi.index(scelta_veicolo))
-    carburanti = [c for c in CARBURANTI]
-    carburante = st.selectbox("Carburante", carburanti, index=carburanti.index(base.fuel), key="fuel" + suff)
-    c_a, c_l = st.columns(2)
-    autonomia = c_a.number_input("Autonomia (km)", 50, 1200, int(base.range_km), 10, key="aut" + suff,
-                                 help="I km che fai con un pieno: è la distanza massima fra due distributori.")
-    unita = "kg" if carburante == "Metano" else "L"
-    pieno = c_l.number_input(f"Pieno ({unita})", 5.0, 120.0, float(base.tank_units), 1.0, key="pieno" + suff,
-                             help="Quanto entra davvero con un pieno (per il GPL: l'80% del serbatoio).")
-    bifuel = st.checkbox("Va anche a benzina (bifuel)", value=base.bifuel, key="bif" + suff,
-                         help="Finito il gas l'auto passa a benzina da sola.")
-    inizio = st.select_slider("Parto con", options=[25, 50, 75, 100], value=100,
-                              format_func=lambda v: "il pieno" if v == 100 else f"{v}% del pieno")
-    veicolo = replace(base, fuel=carburante, range_km=float(autonomia), tank_units=float(pieno), bifuel=bifuel)
+    st.header("🚗 Auto")
+    carburanti = list(CARBURANTI)
+    carburante = st.selectbox("Carburante", carburanti, index=carburanti.index("GPL"))
+    unita = UNITA[carburante]
+    serbatoio_tipico, consumo_tipico = SERBATOIO_TIPICO[carburante]
+    serbatoio = st.number_input(f"Serbatoio netto ({unita})", 5, 150, int(serbatoio_tipico), 1,
+                                key="serbatoio_" + carburante,
+                                help=AIUTO_SERBATOIO.get(carburante, "Quanto entra davvero con un pieno."))
+    consumo = st.number_input(f"Consumo ({unita}/100 km)", 2.0, 30.0, float(consumo_tipico), 0.1, format="%.1f",
+                              key="consumo_" + carburante,
+                              help="Per calcolarlo: quello che metti con un pieno, diviso i km che ci fai, "
+                                   "per 100.")
+    st.caption(f"Autonomia con un pieno: **{serbatoio / consumo * 100:.0f} km**, "
+               "cioè la distanza massima fra due distributori.")
+    bifuel = False
+    if carburante in ("GPL", "Metano"):
+        bifuel = st.checkbox("Va anche a benzina (bifuel)", value=True, key="bifuel_" + carburante,
+                             help="Finito il gas l'auto passa a benzina da sola.")
+    inizio = st.segmented_control("Parto con", list(PARTO_CON), default=100, required=True,
+                                  format_func=PARTO_CON.get, width="stretch",
+                                  help="Quanto è pieno il serbatoio quando parti.")
+    veicolo = Vehicle.from_tank(carburante, float(serbatoio), float(consumo), bifuel=bifuel)
 
-    with st.expander("⚙️ Preferenze di sosta"):
-        riserva = st.slider("Riserva da non intaccare (km)", 0, 60, 10, 5,
-                            help="Fra una sosta e l'altra non si scende mai sotto questi km di gas.")
-        arrivo_min = st.slider("All'arrivo almeno (km)", 0, 150, 10, 5)
-        deviazione = st.slider("Deviazione massima (km, andata e ritorno)", 1, 20, 8, 1)
-        margine = st.slider("Margine per i ritardi (minuti)", 0, 120, 30, 15,
-                            help="Una sosta conta come sicura solo se trovi il personale anche arrivando "
-                                 "con questo ritardo. Sulla mappa puoi provare ritardi diversi.")
-        minuti_sosta = st.slider("Durata di una sosta (minuti)", 3, 30, 8, 1)
-        valore_tempo = st.slider("Quanto vale un'ora del tuo tempo (€)", 0, 50, 10, 1,
-                                 help="A zero conta solo il prezzo; più alto premia le soste comode.")
-        benzina = st.checkbox("Accetta qualche km a benzina", value=False, disabled=not bifuel,
-                              help="Se il distributore comodo è appena oltre l'autonomia, si lascia finire "
-                                   "il gas: l'auto va a benzina e quei km si pagano a benzina.")
-        self_gpl = st.checkbox("Mi fido del GPL self fuori orario", value=False,
-                               disabled=carburante != "GPL",
-                               help="Il self-service GPL senza personale è ammesso dal DM 31/03/2014, ma "
-                                    "quasi nessun impianto lo offre: lascialo spento se non sei sicuro.")
-    prefs = Preferences(start_fraction=inizio / 100.0, reserve_km=float(riserva),
-                        arrival_min_km=float(arrivo_min), max_detour_km=float(deviazione),
-                        stop_minutes=float(minuti_sosta), value_of_time_eur_h=float(valore_tempo),
-                        allow_petrol=benzina and bifuel, trust_self_lpg=self_gpl,
-                        delay_margin_min=float(margine))
+    st.header("⚙️ Preferenze di sosta")
+    riserva = st.segmented_control("Riserva di gas", RISERVE_KM, default=10, required=True,
+                                   format_func=lambda v: f"{v} km", width="stretch",
+                                   help="Sotto questi km di gas non scendi mai: né fra una sosta e l'altra, "
+                                        "né all'arrivo.")
+    deviazione = st.segmented_control("Deviazione massima", DEVIAZIONI_KM, default=8, required=True,
+                                      format_func=lambda v: f"{v} km", width="stretch",
+                                      help="Quanto ti allontani al massimo dal percorso per un distributore, "
+                                           "andata e ritorno.")
+    margine = st.segmented_control("Margine per i ritardi", list(MARGINI_MIN), default=30, required=True,
+                                   format_func=MARGINI_MIN.get, width="stretch",
+                                   help="Una sosta conta come sicura solo se trovi il personale anche arrivando "
+                                        "con questo ritardo. Sulla mappa puoi provare ritardi diversi.")
+    prefs = Preferences(start_fraction=inizio / 100.0, reserve_km=float(riserva), arrival_min_km=float(riserva),
+                        max_detour_km=float(deviazione), delay_margin_min=float(margine))
     avvia = st.button("⛽ Pianifica le soste", type="primary", width="stretch")
 
 partenza = datetime.combine(data_partenza, ora_partenza)
@@ -292,7 +300,7 @@ def _mostra_soste(r: TripResult, ip: int) -> None:
                                         f"{sta.lat:.6f},{sta.lon:.6f}&travelmode=driving", width="stretch")
             riserve = r.backups.get((ip, i), [])
             if riserve:
-                st.caption("Alternative, se lì non trovi nessuno o preferisci fermarti prima: " + " · ".join(
+                st.caption("Alternative, se lì non trovi nessuno: " + " · ".join(
                     f"{rb.station.title} ({rb.station.place}) {prezzo(rb.price)} €, {dove_rispetto(rb, s)}, "
                     f"deviazione {num(rb.detour_km)} km, {d.icon} {d.label}" for rb, d in riserve))
 

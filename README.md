@@ -1,8 +1,8 @@
 # ⛽ Pieno in Viaggio
 
-Pianifica **dove fare rifornimento** lungo un viaggio, partendo dall'autonomia del
-serbatoio (la distanza massima fra due distributori) e dagli **orari dei
-distributori**. Pensata per il **GPL**, dove il problema vero è trovare qualcuno
+Pianifica **dove fare rifornimento** lungo un viaggio, partendo da **serbatoio netto e
+consumo** dell'auto (l'app ne ricava l'autonomia, cioè la distanza massima fra due
+distributori) e dagli **orari dei distributori**. Pensata per il **GPL**, dove il problema vero è trovare qualcuno
 alla pompa: per il GPL contano gli **orari con il personale**, non l'apertura.
 
 ## Cosa fa
@@ -22,8 +22,11 @@ alla pompa: per il GPL contano gli **orari con il personale**, non l'apertura.
 - **Piani di sosta** ottimizzati (spesa, tempo, rischio di trovare chiuso):
   consigliato, solo orari certi, il più economico, senza uscire dall'autostrada,
   meno soste, con qualche km a benzina (auto bifuel). I piani uguali si fondono.
-- **Margine per i ritardi**: una sosta è sicura solo se trovi il personale anche
-  arrivando in ritardo (30 minuti di default).
+- **Auto senza marche né modelli**: carburante, serbatoio netto (per il GPL l'80%
+  del serbatoio) e consumo ogni 100 km; se è bifuel, finito il gas va a benzina.
+- **Preferenze come scelte rapide**: riserva di gas (10, 25 o 50 km), deviazione
+  massima (3, 8 o 15 km) e margine per i ritardi (nessuno, 30 minuti, 1 ora): una
+  sosta è sicura solo se trovi il personale anche arrivando con quel ritardo.
 - **Mappa del passaggio**: ogni distributore ha il colore e il simbolo del suo
   stato all'ora in cui ci passi; il cursore **"Se ritardi di +0…+120 min"**
   ricolora la mappa in tempo reale, sposta gli orari lungo il percorso e mostra
@@ -43,10 +46,11 @@ python -m venv .venv            # oppure: uv venv
 Riga di comando (piano in Markdown, più la mappa):
 
 ```bash
-.venv/Scripts/python -m pieno_viaggio Napoli Gubbio --partenza 2026-12-11T08:00 --mappa output/mappa.html
+.venv/Scripts/python -m pieno_viaggio Napoli Gubbio --partenza 2026-12-11T18:00 --serbatoio 20 --consumo 8 --mappa output/mappa.html
 ```
 
-Test: `.venv/Scripts/python -m pytest -q` (nessuna chiamata di rete).
+Test: `.venv/Scripts/python -m pytest -q` (nessuna chiamata di rete; `tests/test_app.py`
+apre anche l'interfaccia, così un push che la rompe non arriva online).
 
 ## Pubblicazione (Streamlit Community Cloud, come Meteo in Viaggio)
 

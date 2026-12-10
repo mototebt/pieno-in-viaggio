@@ -61,5 +61,6 @@ def test_link_e_testo_del_piano(route300):
     testo = plan_markdown(r, 0)
     assert "## " + r.plans[0].label in testo
     assert "naviga" in testo
+    assert "**Auto:** a GPL (va anche a benzina) · serbatoio netto 20 L, consumo 8,0 L/100 km → autonomia 250 km" in testo
     righe = station_rows(r, 0)
     assert [x["km"] for x in righe] == sorted(x["km"] for x in righe)

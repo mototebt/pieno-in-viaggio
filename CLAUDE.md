@@ -24,6 +24,11 @@ Viaggio* (stessa struttura: logica nel pacchetto, `app.py` solo interfaccia).
 - La **mappa** calcola gli stati per ogni ritardo in Python, con la stessa funzione
   dell'ottimizzatore (`station_availability`): il browser sceglie solo quale mostrare.
 - Niente "Quando partire": l'utente **sceglie** data e ora di partenza (richiesta esplicita).
+- **Niente marche o modelli d'auto** (richiesta esplicita): l'auto è carburante,
+  serbatoio netto e consumo (`Vehicle.from_tank`); l'autonomia si calcola e si mostra.
+- **Preferenze di sosta = poche scelte rapide** (richiesta esplicita): riserva,
+  deviazione, margine per i ritardi. Niente cursori: il resto resta ai valori di
+  `Preferences`. Nuove opzioni solo se servono davvero, e come scelte.
 - API MIMIT delle schede: **una richiesta alla volta** (in parallelo → 429), e solo
   attorno alle soste (`trip._da_leggere`).
 - Deviazioni: OSRM `table` con `bearings` (±50°) per la carreggiata giusta; i
@@ -45,4 +50,4 @@ Viaggio* (stessa struttura: logica nel pacchetto, `app.py` solo interfaccia).
 
 - Test: `.venv/Scripts/python -m pytest -q`
 - App: `.venv/Scripts/streamlit run app.py`
-- Riga di comando: `.venv/Scripts/python -m pieno_viaggio Napoli Gubbio --partenza 2026-12-11T08:00`
+- Riga di comando: `.venv/Scripts/python -m pieno_viaggio Napoli Gubbio --partenza 2026-12-11T18:00 --serbatoio 20 --consumo 8`

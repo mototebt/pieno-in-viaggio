@@ -28,3 +28,15 @@ def test_se_non_ci_sono_alternative_lo_dice(route300, tmp_path):
     r = plan_on(corridoio(route300, cand), GPL, Preferences(), NOTTE, load_details=False, cache_dir=tmp_path)
     assert r.backups[(0, 0)] == []
     assert any("prosegui a benzina" in m for m in r.messages)
+
+
+def test_l_auto_si_descrive_con_serbatoio_e_consumo():
+    from pieno_viaggio.models import AUTO_GPL, SERBATOIO_TIPICO, Vehicle
+    auto = Vehicle.from_tank("GPL", 20.0, 8.0)
+    assert auto.range_km == 250.0 and auto.tank_units == 20.0 and auto.bifuel
+    assert auto.consumption_100km == 8.0 and auto.units_per_km == 0.08
+    assert auto.petrol_l_100km == 6.2            # il GPL consuma ~30% in più della benzina
+    assert Vehicle.from_tank("Metano", 12.0, 4.0).range_km == 300.0
+    assert not Vehicle.from_tank("Gasolio", 45.0, 5.0).bifuel
+    assert AUTO_GPL == auto and set(SERBATOIO_TIPICO) == {"GPL", "Metano", "Benzina", "Gasolio"}
+    assert "Lexus" not in auto.name and auto.name == "Auto a GPL"

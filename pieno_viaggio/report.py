@@ -146,8 +146,10 @@ def plan_markdown(result: TripResult, plan_index: int = 0) -> str:
     righe = [f"# ⛽ {r.route.name} · {r.vehicle.fuel}", ""]
     righe.append(f"- **Partenza:** {giorno_e_ora(r.departure)}")
     righe.append(f"- **Percorso:** {num(r.route.distance_km, 0)} km, {durata(r.route.duration_min)} di guida")
-    righe.append(f"- **Veicolo:** {r.vehicle.name} · autonomia {r.vehicle.range_km:.0f} km, "
-                 f"{num(r.vehicle.tank_units, 0)} {r.vehicle.unit} per pieno")
+    v = r.vehicle
+    auto = f"a {v.fuel}" + (" (va anche a benzina)" if v.bifuel else "")
+    righe.append(f"- **Auto:** {auto} · serbatoio netto {num(v.tank_units, 0)} {v.unit}, "
+                 f"consumo {num(v.consumption_100km)} {v.unit}/100 km → autonomia {v.range_km:.0f} km")
     righe.append(f"- **Dati:** {r.data_source} · benzina di riferimento {prezzo(r.petrol_price)} €/L")
     righe.append("")
     if not r.plans:

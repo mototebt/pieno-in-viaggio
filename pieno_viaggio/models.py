@@ -110,15 +110,37 @@ class Candidate:
         return p.value if p else None
 
 
+# Serbatoio netto (quello che entra davvero con un pieno) e consumo tipici per
+# carburante: i valori di partenza dell'interfaccia e della riga di comando.
+SERBATOIO_TIPICO = {"GPL": (20.0, 8.0), "Metano": (12.0, 4.5), "Benzina": (40.0, 6.5), "Gasolio": (45.0, 5.5)}
+# Litri di benzina per unità di gas: il GPL consuma circa il 30% in più della
+# benzina (in volume); un kg di metano vale circa 1,4 L di benzina.
+_BENZINA_PER_UNITA = {"GPL": 1 / 1.3, "Metano": 1.4}
+
+
 @dataclass(frozen=True)
 class Vehicle:
-    """Il veicolo, descritto come lo pensa chi guida: quanti km fa con un pieno."""
+    """Il veicolo, senza marca né modello: quanto entra in un pieno e quanto consuma."""
     name: str
     fuel: str = "GPL"
     range_km: float = 250.0      # autonomia col pieno (= distanza massima fra due soste)
-    tank_units: float = 20.0     # litri (o kg) che entrano in un pieno
+    tank_units: float = 20.0     # litri (o kg) che entrano in un pieno: il serbatoio netto
     bifuel: bool = True          # finito il gas, l'auto va a benzina da sola
-    petrol_l_100km: float = 5.8  # consumo a benzina, solo per le bifuel
+    petrol_l_100km: float = 6.2  # consumo a benzina, solo per le bifuel
+
+    @classmethod
+    def from_tank(cls, fuel: str = "GPL", tank_units: float = 20.0, consumption_100km: float = 8.0,
+                  bifuel: bool | None = None) -> "Vehicle":
+        """Dal serbatoio netto e dal consumo (per 100 km) all'autonomia."""
+        if bifuel is None:
+            bifuel = fuel in _BENZINA_PER_UNITA
+        return cls(name=f"Auto a {fuel}", fuel=fuel, range_km=tank_units / consumption_100km * 100.0,
+                   tank_units=tank_units, bifuel=bifuel,
+                   petrol_l_100km=round(consumption_100km * _BENZINA_PER_UNITA.get(fuel, 1.0), 1))
+
+    @property
+    def consumption_100km(self) -> float:
+        return self.tank_units / self.range_km * 100.0
 
     @property
     def units_per_km(self) -> float:
@@ -129,22 +151,7 @@ class Vehicle:
         return UNITA.get(self.fuel, "L")
 
 
-# Il veicolo di riferimento del progetto. Serbatoio toroidale da 26 L: col
-# riempimento all'80% entrano ~20 L. L'autonomia di 250 km è quella usata in pratica.
-CT200H_GPL = Vehicle(
-    name="Lexus CT200h · GPL BRC (serbatoio 26 L)",
-    fuel="GPL", range_km=250.0, tank_units=20.0, bifuel=True, petrol_l_100km=5.8,
-)
-
-PRESET = {
-    CT200H_GPL.name: CT200H_GPL,
-    "Auto a GPL generica (serbatoio 40 L)": Vehicle(
-        name="Auto a GPL generica (serbatoio 40 L)", fuel="GPL", range_km=400.0,
-        tank_units=32.0, bifuel=True, petrol_l_100km=6.5),
-    "Auto a metano generica": Vehicle(
-        name="Auto a metano generica", fuel="Metano", range_km=300.0, tank_units=12.0,
-        bifuel=True, petrol_l_100km=6.0),
-}
+AUTO_GPL = Vehicle.from_tank("GPL", *SERBATOIO_TIPICO["GPL"])
 
 
 @dataclass(frozen=True)
