@@ -42,8 +42,9 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         luoghi.append(trovati[0])
     from dataclasses import replace
-    veicolo = replace(CT200H_GPL, name=f"{a.carburante}, {a.autonomia:.0f} km", fuel=a.carburante,
-                      range_km=a.autonomia, tank_units=a.pieno)
+    veicolo = replace(CT200H_GPL, fuel=a.carburante, range_km=a.autonomia, tank_units=a.pieno)
+    if veicolo != CT200H_GPL:
+        veicolo = replace(veicolo, name=f"Veicolo a {a.carburante}")
     prefs = Preferences(delay_margin_min=a.margine, max_detour_km=a.deviazione)
     partenza = datetime.fromisoformat(a.partenza) if a.partenza else default_departure()
     risultato = plan_trip(luoghi, veicolo, prefs, partenza)

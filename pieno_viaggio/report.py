@@ -151,7 +151,7 @@ def plan_markdown(result: TripResult, plan_index: int = 0) -> str:
         righe.append(f"_{p.description}_")
         righe.append("")
         righe.append(f"Spesa carburante **{euro(p.fuel_cost)}** · costo del viaggio {euro(p.trip_cost)} · "
-                     f"{p.n_stops} soste · {durata(p.extra_minutes)} in più · arrivo "
+                     f"{p.n_stops} {'sosta' if p.n_stops == 1 else 'soste'} · {durata(p.extra_minutes)} in più · arrivo "
                      f"{quando(p.arrival_time, r.departure)} con {p.arrival_km_left:.0f} km di gas")
         righe.append("")
         for j, s in enumerate(p.stops):
