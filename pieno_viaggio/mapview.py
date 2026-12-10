@@ -330,8 +330,14 @@ body.pv-root{display:flex;flex-direction:column;background:var(--surface);color:
     return e;
   }
 
-  var map = L.map("map", {zoomControl: true, zoomSnap: 0.5});
+  // La mappa sta dentro una pagina che scorre: la rotellina zooma solo dopo un
+  // clic sulla mappa, e sul telefono un dito fa scorrere la pagina (la mappa si
+  // sposta e si ingrandisce con due dita).
+  var map = L.map("map", {zoomControl: true, zoomSnap: 0.5, scrollWheelZoom: false,
+    dragging: !L.Browser.mobile, tapHold: false});
   window.pvMappa = map;      // per le prove dal browser
+  map.on("click", function(){ map.scrollWheelZoom.enable(); });
+  map.getContainer().addEventListener("mouseleave", function(){ map.scrollWheelZoom.disable(); });
   // Fondo OpenStreetMap, spento in grigio dal CSS: i colori di stato devono
   // essere le uniche cose accese sulla mappa.
   var fondo = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -523,7 +529,9 @@ body.pv-root{display:flex;flex-direction:column;background:var(--surface);color:
   [["■", "area autostradale"], ["●", "fuori autostrada"],
    ["①", "sosta del piano"], ["R", "riserva"],
    ["⏱", D.presidio ? "minuti prima che vada via il personale" : "minuti prima della chiusura"],
-   ["▬", "orari di passaggio lungo il percorso"]].forEach(function(v){
+   ["▬", "orari di passaggio lungo il percorso"],
+   [L.Browser.mobile ? "✌" : "🖱", L.Browser.mobile ? "la mappa si sposta con due dita"
+                                                     : "clic sulla mappa per zoomare con la rotellina"]].forEach(function(v){
     var sp = el("span");
     sp.appendChild(el("b", null, v[0]));
     sp.appendChild(document.createTextNode(v[1]));
