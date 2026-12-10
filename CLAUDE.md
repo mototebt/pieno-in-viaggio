@@ -29,7 +29,8 @@ Viaggio* (stessa struttura: logica nel pacchetto, `app.py` solo interfaccia).
 - Deviazioni: OSRM `table` con `bearings` (±50°) per la carreggiata giusta; i
   distributori stradali agganciati per sbaglio all'autostrada si ri-agganciano
   (`corridor._riaggancia_sospetti`).
-- **Online i CSV MIMIT non rispondono** (server all'estero, dal 2026-10-19): la via di
+- **Online i CSV MIMIT possono non rispondere** (www.mimit.gov.it blocca l'estero: da GitHub
+  sì dal 2026-10-19, da Streamlit Cloud il 2026-12-10 no): la via di
   riserva (`mimit.search_zone` + estratto `pieno_viaggio/dati/anagrafica.json.gz`) deve
   restare funzionante. L'estratto si rigenera dall'Italia con `tools/aggiorna_anagrafica.py`.
 - **Riserve**: si cercano da dove, col pieno, si arriva comunque alla sosta successiva

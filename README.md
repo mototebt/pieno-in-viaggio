@@ -59,10 +59,11 @@ Test: `.venv/Scripts/python -m pytest -q` (nessuna chiamata di rete).
 3. Da lì in poi ogni push su `main` ripubblica l'app da sola: **test verdi prima di pushare**
    (li ripete anche GitHub, `.github/workflows/tests.yml`).
 
-Online i server sono all'estero: i CSV del MIMIT non rispondono e l'app usa la
-ricerca dell'Osservaprezzi con l'estratto dell'anagrafica. Provato simulandolo
-(CSV bloccati, cache vuota): primo calcolo di un percorso circa 40 secondi invece
-di 16, poi pochi secondi per ogni cambio di ora o preferenze; piani identici.
+Online i server sono all'estero. Il 10/12/2026 da Streamlit Cloud i CSV del MIMIT
+hanno risposto (primo calcolo Napoli → Gubbio in circa 20 secondi); da GitHub invece
+dal 19/10/2026 sono bloccati. Se succede anche qui, l'app passa da sola alla ricerca
+dell'Osservaprezzi con l'estratto dell'anagrafica: provato simulandolo (CSV bloccati,
+cache vuota), primo calcolo circa 40 secondi, piani identici.
 Se nessuno la usa per un po', Streamlit Cloud la mette in pausa: al primo accesso
 si risveglia con un clic.
 
