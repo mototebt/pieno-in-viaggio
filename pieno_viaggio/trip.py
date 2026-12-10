@@ -167,12 +167,26 @@ def plan_on(corridor: Corridor, vehicle: Vehicle, prefs: Preferences, departure:
     prezzo_rif = reference_price(utili, route.distance_km)
 
     riserve: dict[tuple[int, int], list] = {}
+    utile_km = vehicle.range_km - prefs.reserve_km
     for ip, piano in enumerate(piani):
         ritardo = 0.0
+        kms = [s.candidate.route_km for s in piano.stops]
         for isosta, sosta in enumerate(piano.stops):
+            prima = kms[isosta - 1] if isosta else 0.0
+            dopo = kms[isosta + 1] if isosta + 1 < len(kms) else route.distance_km
             riserve[(ip, isosta)] = alternatives(sosta, utili, route, ritardo, departure, prefs,
-                                                 vehicle)
+                                                 vehicle, earliest_km=max(prima, dopo - utile_km))
             ritardo += prefs.stop_minutes + sosta.candidate.detour_min
+    if piani:
+        for isosta, sosta in enumerate(piani[0].stops):
+            if not riserve.get((0, isosta)):
+                nome = f"{sosta.candidate.station.title} ({sosta.candidate.station.place})"
+                messaggi.append(
+                    f"Sosta {isosta + 1}, {nome}: a quell'ora non c'è un'alternativa "
+                    + ("con il personale " if vehicle.fuel == "GPL" and not prefs.trust_self_lpg else "aperta ")
+                    + "nel tratto utile. "
+                    + ("Se lì non riesci a fare rifornimento, prosegui a benzina."
+                       if vehicle.bifuel else "Parti con un margine di carburante."))
     senza_orari = sum(1 for p in piani for s in p.stops if not s.candidate.station.details_loaded)
     if senza_orari:
         messaggi.append(f"{senza_orari} soste senza scheda MIMIT letta: orari tipici e prezzi del CSV.")

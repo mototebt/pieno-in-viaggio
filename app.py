@@ -31,7 +31,7 @@ from pieno_viaggio.charts import range_profile_html
 from pieno_viaggio.geocoding import search_places
 from pieno_viaggio.mapview import build_map_html
 from pieno_viaggio.models import CARBURANTI, PRESET, Place, Preferences, Vehicle
-from pieno_viaggio.report import (durata, euro, giorno_e_ora, num, plan_markdown, prezzo, quando,
+from pieno_viaggio.report import (dove_rispetto, durata, euro, giorno_e_ora, num, plan_markdown, prezzo, quando,
                                   route_link, station_rows)
 from pieno_viaggio.routing import RoutingError
 from pieno_viaggio.trip import Corridor, TripResult, default_departure, now_italy, plan_on, prepare_corridor
@@ -292,9 +292,9 @@ def _mostra_soste(r: TripResult, ip: int) -> None:
                                         f"{sta.lat:.6f},{sta.lon:.6f}&travelmode=driving", width="stretch")
             riserve = r.backups.get((ip, i), [])
             if riserve:
-                st.caption("Se lo trovi chiuso: " + " · ".join(
-                    f"{rb.station.title} ({rb.station.place}) {prezzo(rb.price)} €, deviazione "
-                    f"{num(rb.detour_km)} km, {d.icon} {d.label}" for rb, d in riserve))
+                st.caption("Alternative, se lì non trovi nessuno o preferisci fermarti prima: " + " · ".join(
+                    f"{rb.station.title} ({rb.station.place}) {prezzo(rb.price)} €, {dove_rispetto(rb, s)}, "
+                    f"deviazione {num(rb.detour_km)} km, {d.icon} {d.label}" for rb, d in riserve))
 
 
 if risultato is None:

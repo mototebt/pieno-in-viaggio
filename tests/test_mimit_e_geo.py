@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from pieno_viaggio.geo import RouteIndex, haversine_km
-from pieno_viaggio.mimit import extraction_date, parse_prices, parse_registry
+from pieno_viaggio.mimit import extraction_date, parse_prices, parse_registry, search_zone
 from pieno_viaggio.models import nome_comune
 
 ANAGRAFICA = """Estrazione del 2026-12-09
@@ -52,3 +52,36 @@ def test_nomi_dei_comuni():
     assert nome_comune("SANT'ANGELO IN VADO") == "Sant'Angelo in Vado"
     assert nome_comune("L'AQUILA") == "L'Aquila"
     assert nome_comune("GUIDONIA MONTECELIO") == "Guidonia Montecelio"
+
+
+class _Risposta:
+    def __init__(self, dati):
+        self.dati = dati
+
+    def raise_for_status(self):
+        pass
+
+    def json(self):
+        return self.dati
+
+
+class _Sessione:
+    """Risponde come l'API dell'Osservaprezzi (forma reale del 2026-12-10, indirizzo nullo)."""
+    def post(self, url, json=None, timeout=None):
+        assert url.endswith("/search/zone")
+        return _Risposta({"success": True, "results": [
+            {"id": 3549, "name": "MASCHERONE EST", "brand": "Api-Ip", "address": None,
+             "location": {"lat": 42.1245, "lng": 12.6179}, "insertDate": "2026-12-10T19:00:08+01:00",
+             "fuels": [{"name": "GPL", "price": 0.899, "isSelf": False}]},
+            {"id": 99999999, "name": "NUOVO", "brand": "PompeBianche", "address": None,
+             "location": {"lat": 42.1, "lng": 12.6}, "insertDate": "2026-12-10T07:00:00+01:00",
+             "fuels": [{"name": "GPL", "price": 0.799, "isSelf": False}]},
+        ]})
+
+
+def test_la_ricerca_di_riserva_sa_chi_e_in_autostrada():
+    trovati = {s.id: s for s in search_zone(42.12, 12.61, 5, "GPL", _Sessione())}
+    assert trovati[3549].motorway and trovati[3549].comune == "FIANO ROMANO"   # dall'estratto
+    assert not trovati[99999999].motorway and trovati[99999999].comune == ""   # sconosciuto
+    assert trovati[3549].prices[0].value == 0.899
+    assert trovati[99999999].brand == "Pompe Bianche"

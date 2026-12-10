@@ -34,6 +34,8 @@ Licenza dei dati: IODL 2.0 — Ministero delle Imprese e del Made in Italy.
 from __future__ import annotations
 
 import csv
+import functools
+import gzip
 import io
 import json
 import logging
@@ -68,6 +70,9 @@ PAUSA_API_S = 0.3
 TENTATIVI_API = 4
 
 CACHE_DIR = Path(os.environ.get("PIENO_CACHE_DIR", Path(__file__).resolve().parent.parent / ".cache"))
+# Estratto dell'anagrafica (tools/aggiorna_anagrafica.py): dice chi è autostradale
+# e in che comune sta, cose che la ricerca di riserva dell'API non dice.
+ESTRATTO_ANAGRAFICA = Path(__file__).resolve().parent / "dati" / "anagrafica.json.gz"
 
 _RE_AUTOSTRADA_INDIRIZZO = re.compile(r"\bautostrad|\bA\s?\d{1,2}\b[\s,-]", re.IGNORECASE)
 
@@ -219,6 +224,17 @@ def load_csv_stations(fuel: str, cache_dir: Path = CACHE_DIR,
 
 
 # --------------------------------------------------------------- l'API
+@functools.lru_cache(maxsize=1)
+def anagrafica_estratto() -> dict[str, list]:
+    """id (testo) → [1 se autostradale, comune, provincia]; vuoto se manca il file."""
+    try:
+        with gzip.open(ESTRATTO_ANAGRAFICA, "rt", encoding="utf-8") as f:
+            return json.load(f).get("impianti", {})
+    except (OSError, ValueError) as exc:
+        log.warning("estratto dell'anagrafica MIMIT non leggibile (%s)", exc)
+        return {}
+
+
 def search_zone(lat: float, lon: float, radius_km: float, fuel: str,
                 session: requests.Session | None = None) -> list[Station]:
     """Gli impianti con ``fuel`` entro ``radius_km`` da un punto (canale di riserva)."""
@@ -239,9 +255,13 @@ def search_zone(lat: float, lon: float, radius_km: float, fuel: str,
                   for f in s.get("fuels") or [] if f.get("name") == fuel and f.get("price")]
         if not prezzi or "lat" not in loc:
             continue
+        info = anagrafica_estratto().get(str(s["id"]))
         fuori.append(Station(
-            id=int(s["id"]), name=(s.get("name") or "").strip(), brand=s.get("brand") or "",
-            kind="stradale", address=s.get("address") or "", comune="", provincia="",
+            id=int(s["id"]), name=(s.get("name") or "").strip(),
+            brand=re.sub(r"(?<=[a-z])(?=[A-Z])", " ", s.get("brand") or ""),   # «PompeBianche»
+            kind="autostrada" if info and info[0] else kind_from_address(s.get("address") or ""),
+            address=s.get("address") or "", comune=info[1] if info else "",
+            provincia=info[2] if info else "",
             lat=float(loc["lat"]), lon=float(loc["lng"]), prices=prezzi, source="api",
         ))
     return fuori
@@ -315,8 +335,8 @@ def apply_details(station: Station, scheda: dict, fuel: str) -> None:
             m = re.search(r"\d{5}\s+(.+?)\s*\((\w{2})\)\s*$", indirizzo)
             if m:
                 station.comune, station.provincia = m.group(1).strip(), m.group(2)
-        if station.source == "api":   # la ricerca di riserva non dice se è autostradale
-            station.kind = kind_from_address(indirizzo)
+        if station.source == "api" and station.kind != "autostrada":
+            station.kind = kind_from_address(indirizzo)   # se l'estratto non lo conosceva
     if not station.operator:
         station.operator = scheda.get("company") or ""
     freschi = [Price(float(f["price"]), bool(f.get("isSelf")), _data_iso(f.get("insertDate")))

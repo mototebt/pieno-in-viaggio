@@ -72,6 +72,14 @@ def route_link(result: TripResult, plan: Plan | None) -> str:
     return url
 
 
+def dove_rispetto(riserva, sosta) -> str:
+    """Dove sta una riserva rispetto alla sosta: «km 201, 31 km prima»."""
+    diff = riserva.route_km - sosta.candidate.route_km
+    if abs(diff) < 1:
+        return f"km {riserva.route_km:.0f}, alla stessa altezza"
+    return f"km {riserva.route_km:.0f}, {abs(diff):.0f} km {'dopo' if diff > 0 else 'prima'}"
+
+
 def stop_rows(result: TripResult, plan_index: int) -> list[dict]:
     """Una riga per sosta (con le riserve), per la tabella del piano."""
     plan = result.plans[plan_index]
@@ -95,7 +103,7 @@ def stop_rows(result: TripResult, plan_index: int) -> list[dict]:
             "Deviazione": f"{num(c.detour_km)} km · {c.detour_min:.0f} min",
             "Gas all'arrivo → ripartenza": f"{s.arrival_km_left:.0f} → {s.depart_km_left:.0f} km",
             "Riserve": "; ".join(f"{b.station.title} ({b.station.place}) {prezzo(b.price)}, "
-                                 f"{d.icon} {d.label}" for b, d in riserve) or "—",
+                                 f"{dove_rispetto(b, s)}, {d.icon} {d.label}" for b, d in riserve) or "—",
             "Navigazione": maps_link(st.lat, st.lon),
         })
     return righe
@@ -166,7 +174,7 @@ def plan_markdown(result: TripResult, plan_index: int = 0) -> str:
             righe.append(f"   - [naviga]({maps_link(st.lat, st.lon)})")
             for b, d in r.backups.get((i, j), []):
                 righe.append(f"   - riserva: {b.station.title}, {b.station.place} · {prezzo(b.price)} €/L · "
-                             f"deviazione {num(b.detour_km)} km · {d.icon} {d.label} · "
+                             f"{dove_rispetto(b, s)} · deviazione {num(b.detour_km)} km · {d.icon} {d.label} · "
                              f"[naviga]({maps_link(b.station.lat, b.station.lon)})")
         for w in p.warnings:
             righe.append(f"- ⚠️ {w}")

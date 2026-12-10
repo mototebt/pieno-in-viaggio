@@ -29,6 +29,14 @@ Viaggio* (stessa struttura: logica nel pacchetto, `app.py` solo interfaccia).
 - Deviazioni: OSRM `table` con `bearings` (±50°) per la carreggiata giusta; i
   distributori stradali agganciati per sbaglio all'autostrada si ri-agganciano
   (`corridor._riaggancia_sospetti`).
+- **Online i CSV MIMIT non rispondono** (server all'estero, dal 2026-10-19): la via di
+  riserva (`mimit.search_zone` + estratto `pieno_viaggio/dati/anagrafica.json.gz`) deve
+  restare funzionante. L'estratto si rigenera dall'Italia con `tools/aggiorna_anagrafica.py`.
+- **Riserve**: si cercano da dove, col pieno, si arriva comunque alla sosta successiva
+  (`trip.plan_on`, `earliest_km`): di notte l'unica alternativa presidiata è spesso
+  un'area di servizio 30-50 km prima. Se non ce n'è nessuna, il piano lo dice.
+- Niente pagine pubblicate su claude.ai (artifact) da questo account: mappe e piani
+  si consegnano come file.
 - Colori di stato (buono/attenzione/serio/critico) riservati agli stati dei
   distributori, sempre con simbolo ✓ ? ! ✕ e frase; il resto dell'interfaccia è blu/grigio.
 

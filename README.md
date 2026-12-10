@@ -48,6 +48,21 @@ Riga di comando (piano in Markdown, più la mappa):
 
 Test: `.venv/Scripts/python -m pytest -q` (nessuna chiamata di rete).
 
+## Pubblicazione (Streamlit Community Cloud, come Meteo in Viaggio)
+
+1. Il repository su GitHub (con GitHub Desktop: *Add local repository* → *Publish repository*).
+2. Su <https://share.streamlit.io> → *Create app* → repository, branch `main`,
+   file `app.py`; in *Advanced settings* **Python 3.13** → *Deploy*.
+3. Da lì in poi ogni push su `main` ripubblica l'app da sola: **test verdi prima di pushare**
+   (li ripete anche GitHub, `.github/workflows/tests.yml`).
+
+Online i server sono all'estero: i CSV del MIMIT non rispondono e l'app usa la
+ricerca dell'Osservaprezzi con l'estratto dell'anagrafica. Provato simulandolo
+(CSV bloccati, cache vuota): primo calcolo di un percorso circa 40 secondi invece
+di 16, poi pochi secondi per ogni cambio di ora o preferenze; piani identici.
+Se nessuno la usa per un po', Streamlit Cloud la mette in pausa: al primo accesso
+si risveglia con un clic.
+
 ## Dati e limiti
 
 - **MIMIT** — CSV giornalieri (`anagrafica_impianti_attivi.csv`, `prezzo_alle_8.csv`)
@@ -56,6 +71,12 @@ Test: `.venv/Scripts/python -m pytest -q` (nessuna chiamata di rete).
   pubblica (più lenta). L'API rifiuta le chiamate dal browser (CORS): serve un
   server, e accetta una richiesta alla volta (con più richieste in parallelo
   risponde 429).
+- **Estratto dell'anagrafica** (`pieno_viaggio/dati/anagrafica.json.gz`, 190 KB):
+  per ogni impianto attivo, se è autostradale e in che comune sta. Serve alla
+  ricerca di riserva, che queste cose non le dice; senza, online le aree di
+  servizio non si riconoscerebbero (e di notte sono le uniche col personale).
+  Va rigenerato ogni tanto **da un computer in Italia**:
+  `.venv/Scripts/python tools/aggiorna_anagrafica.py`.
 - **Orari**: li comunicano i gestori e possono essere vecchi; circa tre impianti
   su quattro non li dichiarano affatto. Per questo l'app distingue *dichiarato*,
   *di solito* e *a rischio*, e propone sempre le riserve.
@@ -84,3 +105,5 @@ Cache su disco in `.cache/` (CSV 6 ore, schede 12 ore); cartella diversa con
 | `pieno_viaggio/charts.py` | il grafico dell'autonomia |
 | `pieno_viaggio/report.py` | testi, tabelle, link, esportazione Markdown |
 | `pieno_viaggio/geocoding.py` | ricerca dei luoghi (Photon) |
+| `pieno_viaggio/dati/anagrafica.json.gz` | estratto dell'anagrafica MIMIT (autostradale, comune, provincia) |
+| `tools/aggiorna_anagrafica.py` | rigenera l'estratto (solo dall'Italia) |

@@ -419,14 +419,17 @@ def _esegui(strategie, route, candidates, vehicle, prefs, departure, petrol_pric
 
 def alternatives(stop: Stop, candidates: list[Candidate], route: Route, delay_before_min: float,
                  departure: datetime, prefs: Preferences, vehicle: Vehicle, n: int = 2,
-                 ) -> list[tuple[Candidate, Availability]]:
-    """Le riserve di una sosta: distributori vicini raggiungibili con la stessa autonomia.
+                 earliest_km: float | None = None) -> list[tuple[Candidate, Availability]]:
+    """Le riserve di una sosta: distributori che possono prenderne il posto.
 
-    Si cercano fra 30 km prima della sosta e il punto in cui l'autonomia
-    d'arrivo finirebbe, ordinati per prezzo effettivo (prezzo + tempo + rischio
-    spalmati sui litri di un pieno).
+    Si cercano dal primo punto da cui, col pieno, si arriva comunque alla sosta
+    successiva (``earliest_km``, calcolato da chi chiama; altrimenti 30 km prima)
+    fino al punto in cui l'autonomia d'arrivo finirebbe, e si ordinano per
+    prezzo effettivo (prezzo + tempo + rischio spalmati sui litri di un pieno).
+    Di notte conta: l'unica alternativa presidiata è spesso un'area di servizio
+    qualche decina di km prima.
     """
-    da = stop.candidate.route_km - 30.0
+    da = stop.candidate.route_km - 30.0 if earliest_km is None else earliest_km
     a = stop.candidate.route_km + max(0.0, stop.arrival_km_left - prefs.reserve_km)
     litri = max(1.0, vehicle.tank_units * 0.8)
     scelte = []
