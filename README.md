@@ -50,6 +50,9 @@ Test: `.venv/Scripts/python -m pytest -q` (nessuna chiamata di rete).
 
 ## Pubblicazione (Streamlit Community Cloud, come Meteo in Viaggio)
 
+✅ **Online su <https://pieno-in-viaggio.streamlit.app/>**, dal repository pubblico
+<https://github.com/mototebt/pieno-in-viaggio> (Python 3.13). Per una nuova app:
+
 1. Il repository su GitHub (con GitHub Desktop: *Add local repository* → *Publish repository*).
 2. Su <https://share.streamlit.io> → *Create app* → repository, branch `main`,
    file `app.py`; in *Advanced settings* **Python 3.13** → *Deploy*.
