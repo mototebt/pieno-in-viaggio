@@ -1,0 +1,14 @@
+# Configurazione dell'app Streamlit (vale in locale e su Streamlit Cloud).
+# Non contiene segreti: questo file si committa.
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+# Chiaro, come Meteo in Viaggio. Il colore dei comandi è un blu: verde, giallo,
+# arancione e rosso sono riservati agli stati dei distributori.
+base = "light"
+primaryColor = "#1757ac"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f3f5f8"
+textColor = "#191919"

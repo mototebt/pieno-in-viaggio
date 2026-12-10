@@ -1,0 +1,12 @@
+# Dipendenze di Pieno in Viaggio — versioni BLOCCATE (==), come in Meteo in Viaggio:
+# Streamlit Cloud reinstalla tutto a ogni deploy e un aggiornamento a sorpresa
+# può rompere l'app anche senza modifiche al codice.
+# Installa tutto con:  pip install -r requirements.txt
+
+requests==2.34.2              # MIMIT, OSRM, Photon
+streamlit==1.58.0             # interfaccia web
+streamlit-searchbox==0.1.24   # caselle con suggerimenti mentre si scrive (tappe)
+tzdata==2026.2                # fusi orari (serve su Windows per Europe/Rome)
+
+# Per eseguire i test (facoltativo):
+pytest==9.1.0
