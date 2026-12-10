@@ -220,6 +220,7 @@ _PAGINA = r"""<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__TITOLO__</title>
+<meta name="claude:search" content="Mappa interattiva di un viaggio in auto con i distributori di carburante lungo il percorso, colorati secondo la probabilità di trovarli aperti e con il personale all'ora del passaggio. Un cursore simula un ritardo e ricolora i distributori; le soste del piano sono numerate. Ricorda una mappa stradale con i punti di rifornimento.">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -244,6 +245,13 @@ body.pv-root{display:flex;flex-direction:column;background:var(--surface);color:
 .pv-chip b{color:var(--ink);font-variant-numeric:tabular-nums}
 #map{flex:1;min-height:320px}
 #map .leaflet-tile-pane{filter:grayscale(1) contrast(.85) brightness(1.08)}
+#map.pv-nofondo{background:#f4f3ee}
+.pv-paese{background:none;border:none}
+.pv-paese span{display:inline-block;transform:translate(calc(-100% - 16px),-50%);white-space:nowrap;color:#4a4a4a;
+  font:600 11px/1 system-ui,-apple-system,"Segoe UI",sans-serif;
+  text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff}
+.pv-paese.pv-dx span{transform:translate(16px,-50%)}
+.pv-legend .pv-nota{color:var(--ink)}
 .pv-legend{display:flex;flex-wrap:wrap;gap:4px 16px;padding:6px 12px;color:var(--ink2);
   font-size:12px;border-top:1px solid var(--grid)}
 .pv-legend span{display:inline-flex;align-items:center;gap:5px}
@@ -322,14 +330,50 @@ body.pv-root{display:flex;flex-direction:column;background:var(--surface);color:
     return e;
   }
 
-  var map = L.map("map", {zoomControl: true});
+  var map = L.map("map", {zoomControl: true, zoomSnap: 0.5});
   window.pvMappa = map;      // per le prove dal browser
   // Fondo OpenStreetMap, spento in grigio dal CSS: i colori di stato devono
   // essere le uniche cose accese sulla mappa.
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  var fondo = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · prezzi e orari: MIMIT (IODL 2.0)'
   }).addTo(map);
+  // Senza fondo (pagina che non può caricare immagini da altri siti, o telefono
+  // senza rete) restano percorso e distributori, e compaiono i nomi dei paesi.
+  var caricate = 0, errori = 0, senzaFondo = false;
+  fondo.on("tileload", function(){ caricate++; });
+  fondo.on("tileerror", function(){
+    errori++;
+    if (!senzaFondo && caricate === 0 && errori >= 2) mostraPaesi();
+  });
+  function mostraPaesi(){
+    senzaFondo = true;
+    map.getContainer().classList.add("pv-nofondo");
+    map.createPane("paesi").style.zIndex = 450;      // sopra il percorso, sotto i distributori
+    var presi = [], ultimoKm = -1e9, etichette = [];
+    D.st.forEach(function(s){
+      var nome = (s.pl || "").replace(/\s*\([^)]*\)\s*$/, "");
+      if (!nome || presi.indexOf(nome) >= 0 || s.km - ultimoKm < 25) return;
+      var vicino = D.luoghi.some(function(p){ return map.distance([p.la, p.lo], [s.la, s.lo]) < 20000; });
+      if (vicino) return;
+      presi.push(nome); ultimoKm = s.km;
+      var sp = el("span", null, nome);
+      etichette.push({sp: sp, m: L.marker([s.la, s.lo], {pane: "paesi", interactive: false, keyboard: false,
+        icon: L.divIcon({className: "pv-paese", html: sp, iconSize: [0, 0]})}).addTo(map)});
+    });
+    // Il nome va a sinistra del punto (a destra ci sono gli orari), se c'è posto.
+    function lati(){
+      etichette.forEach(function(e){
+        var x = map.latLngToContainerPoint(e.m.getLatLng()).x;
+        e.sp.parentNode.classList.toggle("pv-dx", x - 16 - e.sp.offsetWidth < 4);
+      });
+    }
+    map.on("zoomend moveend resize", lati);
+    lati();
+    var leg = document.getElementById("legenda");
+    leg.insertBefore(el("span", "pv-nota",
+      "Fondo cartografico non disponibile qui: restano percorso, paesi e distributori."), leg.firstChild);
+  }
   var linea = L.polyline(D.percorso, {color: "#257de0", weight: 4, opacity: 0.85}).addTo(map);
   // Dentro un riquadro (l'app) la mappa nasce spesso a dimensione zero: si
   // inquadra il percorso ogni volta che il riquadro cambia misura, finché chi

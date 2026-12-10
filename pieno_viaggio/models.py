@@ -23,6 +23,25 @@ class Place:
         return self.label.split(",")[0].strip() or self.label
 
 
+_MINUSCOLE = {"di", "de", "del", "dei", "degli", "della", "delle", "dello", "d'", "in", "nel", "nella",
+              "sul", "sulla", "al", "alla", "e", "ed", "sopra", "sotto"}
+
+
+def nome_comune(testo: str) -> str:
+    """«SAN VITTORE DEL LAZIO» → «San Vittore del Lazio» (il MIMIT scrive tutto maiuscolo)."""
+    parole = testo.strip().lower().split()
+    fuori = []
+    for i, w in enumerate(parole):
+        if i and w in _MINUSCOLE:
+            fuori.append(w)
+        elif i and "'" in w and w.split("'")[0] + "'" in {"d'", "nell'", "dell'", "sull'", "all'"}:
+            testa, coda = w.split("'", 1)
+            fuori.append(f"{testa}'{coda[:1].upper()}{coda[1:]}")
+        else:
+            fuori.append("'".join(x[:1].upper() + x[1:] for x in w.split("'")))
+    return " ".join(fuori)
+
+
 @dataclass(frozen=True)
 class Price:
     value: float                 # €/L (€/kg per il metano)
@@ -68,7 +87,7 @@ class Station:
 
     @property
     def place(self) -> str:
-        return f"{self.comune.title()} ({self.provincia})" if self.comune else self.provincia
+        return f"{nome_comune(self.comune)} ({self.provincia})" if self.comune else self.provincia
 
 
 @dataclass

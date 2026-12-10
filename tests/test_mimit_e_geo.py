@@ -2,6 +2,7 @@ from datetime import datetime
 
 from pieno_viaggio.geo import RouteIndex, haversine_km
 from pieno_viaggio.mimit import extraction_date, parse_prices, parse_registry
+from pieno_viaggio.models import nome_comune
 
 ANAGRAFICA = """Estrazione del 2026-12-09
 idImpianto|Gestore|Bandiera|Tipo Impianto|Nome Impianto|Indirizzo|Comune|Provincia|Latitudine|Longitudine
@@ -43,3 +44,11 @@ def test_proiezione_sul_percorso(route300):
     assert pr.side == "destra"                       # andando verso nord, l'est è a destra
     assert indice.project(lat, lon + 1.0, 5.0) is None
     assert abs(haversine_km((41.0, 14.0), (42.0, 14.0)) - 111.2) < 0.5
+
+
+def test_nomi_dei_comuni():
+    assert nome_comune("SAN VITTORE DEL LAZIO") == "San Vittore del Lazio"
+    assert nome_comune("REGGIO NELL'EMILIA") == "Reggio nell'Emilia"
+    assert nome_comune("SANT'ANGELO IN VADO") == "Sant'Angelo in Vado"
+    assert nome_comune("L'AQUILA") == "L'Aquila"
+    assert nome_comune("GUIDONIA MONTECELIO") == "Guidonia Montecelio"
